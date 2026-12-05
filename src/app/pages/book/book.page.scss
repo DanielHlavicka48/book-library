@@ -1,0 +1,22 @@
+.book-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.action-button {
+  width: 70%;
+  max-width: 280px;
+  height: 48px;
+
+  --border-radius: 24px;
+
+  text-transform: none;
+}
+
+ion-input,
+ion-select {
+  margin-bottom: 16px;
+}

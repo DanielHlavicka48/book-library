@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { GENRES } from '../constants/genres';
 
 import {
   IonHeader,
@@ -53,17 +54,9 @@ export class HomePage {
   author = '';
   genre = '';
 
-  genres = [
-    'Fantasy',
-    'Sci-fi',
-    'Detective',
-    'Horor',
-    'Romance',
-    'adventure',
-    'Historic',
-    'school',
-    'other'
-  ];
+  genres = GENRES;
+
+  
 
   openModal(): void {
     this.title = '';
@@ -77,18 +70,19 @@ export class HomePage {
     this.isModalOpen = false;
   }
 
-  saveBook(): void {
+  async saveBook(): Promise<void> {
 
-    if (!this.title.trim() || !this.author.trim()) {
-      return;
-    }
-
-    this.bookService.addBook(
-      this.title.trim(),
-      this.author.trim(),
-      this.genre
-    );
-
-    this.closeModal();
+  if (!this.title.trim() || !this.author.trim()) {
+    return;
   }
+
+  await this.bookService.addBook(
+    this.title.trim(),
+    this.author.trim(),
+    this.genre
+  );
+
+  this.closeModal();
+
+ }
 }
