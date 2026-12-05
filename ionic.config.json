@@ -1,0 +1,7 @@
+{
+  "name": "book-library",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
