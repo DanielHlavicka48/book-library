@@ -11,7 +11,7 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content class="ion-padding floating-content">
 
   @if (book; as selectedBook) {
 
@@ -39,6 +39,84 @@
 
     </ion-card>
     <div class="book-actions">
+    <ion-segment [(ngModel)]="selectedTab">
+
+  <ion-segment-button value="characters">
+    <ion-label>Postavy</ion-label>
+  </ion-segment-button>
+
+  <ion-segment-button value="maps">
+    <ion-label>Mapy</ion-label>
+  </ion-segment-button>
+
+  <ion-segment-button value="reading">
+    <ion-label>Čtení</ion-label>
+  </ion-segment-button>
+
+</ion-segment>
+
+@switch (selectedTab) {
+
+  @case ('characters') {
+
+  <ion-list>
+
+    @for (character of selectedBook.characters ?? [];
+          track character.id) {
+
+      <ion-item
+        [button]="true"
+        [detail]="true"
+        (click)="openEditCharacterModal(character)">
+
+        <ion-label>
+
+          <h2>{{ character.name }}</h2>
+
+          <p>
+            {{ character.type === 'main'
+              ? 'Hlavní postava'
+              : 'Vedlejší postava' }}
+          </p>
+
+          @if (character.species) {
+            <p>{{ character.species }}</p>
+          }
+
+        </ion-label>
+
+      </ion-item>
+
+    } @empty {
+
+      <p class="empty-message">
+        Zatím nebyly přidány žádné postavy.
+      </p>
+
+    }
+
+  </ion-list>
+
+  <ion-button
+    slot="fixed"
+    class="floating-button"
+    (click)="openCharacterModal()">
+
+    + Přidat postavu
+
+  </ion-button>
+
+}
+
+  @case ('maps') {
+    <p>Zde budou mapy.</p>
+  }
+
+  @case ('reading') {
+    <p>Zde bude čtenářský deník.</p>
+  }
+
+}
 
   <ion-button
     class="action-button"
@@ -124,6 +202,132 @@
         Zrušit
 
       </ion-button>
+
+    </ion-content>
+
+  </ng-template>
+
+</ion-modal>
+
+<ion-modal
+  [isOpen]="isCharacterModalOpen"
+  (didDismiss)="closeCharacterModal()">
+
+  <ng-template>
+
+    <ion-header>
+      <ion-toolbar>
+
+        <ion-title>
+          {{ editingCharacterId
+            ? 'Detail postavy'
+            : 'Přidat postavu' }}
+        </ion-title>
+
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+
+      <ion-input
+        label="Jméno postavy"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.name">
+      </ion-input>
+
+      <ion-select
+        label="Typ postavy"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.type">
+
+        <ion-select-option value="main">
+          Hlavní postava
+        </ion-select-option>
+
+        <ion-select-option value="side">
+          Vedlejší postava
+        </ion-select-option>
+
+      </ion-select>
+
+      <ion-input
+        label="Druh / rasa"
+        labelPlacement="stacked"
+        placeholder="Např. člověk, elf, drak"
+        [(ngModel)]="characterForm.species">
+      </ion-input>
+
+      <ion-input
+        label="Pohlaví"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.gender">
+      </ion-input>
+
+      <ion-input
+        label="Věk"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.age">
+      </ion-input>
+
+      <ion-input
+        label="Výška"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.height">
+      </ion-input>
+
+      <ion-input
+        label="Barva očí"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.eyeColor">
+      </ion-input>
+
+      <ion-input
+        label="Barva vlasů / šupin / srsti"
+        labelPlacement="stacked"
+        [(ngModel)]="characterForm.hairColor">
+      </ion-input>
+
+      <ion-textarea
+        label="Dodatečné informace"
+        labelPlacement="stacked"
+        [autoGrow]="true"
+        [rows]="4"
+        [(ngModel)]="characterForm.notes">
+      </ion-textarea>
+
+      <ion-button
+        expand="block"
+        [disabled]="!characterForm.name.trim()"
+        (click)="saveCharacter()">
+
+        {{ editingCharacterId
+          ? 'Uložit změny'
+          : 'Přidat postavu' }}
+
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        fill="outline"
+        (click)="closeCharacterModal()">
+
+        Zrušit
+
+      </ion-button>
+
+      @if (editingCharacterId) {
+
+        <ion-button
+          expand="block"
+          fill="outline"
+          color="danger"
+          (click)="deleteCharacter()">
+
+          Odstranit postavu
+
+        </ion-button>
+
+      }
 
     </ion-content>
 

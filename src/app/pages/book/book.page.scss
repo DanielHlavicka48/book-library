@@ -20,3 +20,27 @@ ion-input,
 ion-select {
   margin-bottom: 16px;
 }
+ion-segment {
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+
+ion-segment-button {
+  text-transform: none;
+  font-weight: 500;
+}
+
+ion-textarea {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+
+.empty-message {
+  text-align: center;
+  color: gray;
+  margin-top: 40px;
+}
+
+ion-list {
+  margin-top: 12px;
+}

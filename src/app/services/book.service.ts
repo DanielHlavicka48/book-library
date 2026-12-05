@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { Book } from '../models/book';
 import { Preferences } from '@capacitor/preferences';
+import { Character } from '../models/character';
 
 @Injectable({
   providedIn: 'root'
@@ -26,11 +27,12 @@ export class BookService {
   await this.ready;
 
   const newBook: Book = {
-    id: crypto.randomUUID(),
-    title: title,
-    author: author,
-    genre: genre
-  };
+  id: crypto.randomUUID(),
+  title: title,
+  author: author,
+  genre: genre,
+  characters: []
+};
 
   this.bookList.update(books => [...books, newBook]);
 
@@ -96,4 +98,80 @@ export class BookService {
 
   }
 
+  async addCharacter(
+  bookId: string,
+  character: Omit<Character, 'id'>
+): Promise<void> {
+
+  await this.ready;
+
+  const newCharacter: Character = {
+    ...character,
+    id: crypto.randomUUID()
+  };
+
+  this.bookList.update(books =>
+    books.map(book =>
+      book.id === bookId
+        ? {
+            ...book,
+            characters: [
+              ...(book.characters ?? []),
+              newCharacter
+            ]
+          }
+        : book
+    )
+  );
+
+  await this.saveBooks();
+}
+
+async updateCharacter(
+  bookId: string,
+  character: Character
+): Promise<void> {
+
+  await this.ready;
+
+  this.bookList.update(books =>
+    books.map(book =>
+      book.id === bookId
+        ? {
+            ...book,
+            characters: (book.characters ?? []).map(item =>
+              item.id === character.id
+                ? character
+                : item
+            )
+          }
+        : book
+    )
+  );
+
+  await this.saveBooks();
+}
+
+async deleteCharacter(
+  bookId: string,
+  characterId: string
+): Promise<void> {
+
+  await this.ready;
+
+  this.bookList.update(books =>
+    books.map(book =>
+      book.id === bookId
+        ? {
+            ...book,
+            characters: (book.characters ?? []).filter(
+              character => character.id !== characterId
+            )
+          }
+        : book
+    )
+  );
+
+  await this.saveBooks();
+}
 }
