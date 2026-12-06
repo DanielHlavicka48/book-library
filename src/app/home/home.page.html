@@ -6,40 +6,34 @@
 
 <ion-content class="ion-padding floating-content">
 
- <ion-button
-  slot="fixed"
-  class="floating-button"
-  (click)="openModal()">
-  + Přidat knihu
-</ion-button>
+  <ion-button slot="fixed" class="floating-button" (click)="openModal()">
+    + Přidat knihu
+  </ion-button>
   <ion-list>
 
     @for (book of books(); track book.id) {
 
-      <ion-item [routerLink]="['/book', book.id]"
-                detail="true">
+    <ion-item [routerLink]="['/book', book.id]" detail="true">
 
-        <ion-label>
-          <h2>{{ book.title }}</h2>
-          <p>{{ book.author }}</p>
-          <p>{{ book.genre }}</p>
-        </ion-label>
+      <ion-label>
+        <h2>{{ book.title }}</h2>
+        <p>{{ book.author }}</p>
+        <p>{{ book.genre }}</p>
+      </ion-label>
 
-      </ion-item>
+    </ion-item>
 
     } @empty {
 
-      <p class="empty-message">
-        Zatím nemáš žádné knihy.
-      </p>
+    <p class="empty-message">
+      Zatím nemáš žádné knihy.
+    </p>
 
     }
 
   </ion-list>
 
-  <ion-modal
-    [isOpen]="isModalOpen"
-    (didDismiss)="closeModal()">
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="closeModal()">
 
     <ng-template>
 
@@ -51,44 +45,97 @@
 
       <ion-content class="ion-padding">
 
-        <ion-input
-          label="Název knihy"
-          labelPlacement="stacked"
-          [(ngModel)]="title">
+        <div class="api-search">
+
+          <h3>Vyhledat knihu online</h3>
+
+          <ion-searchbar placeholder="Název nebo autor" [(ngModel)]="searchQuery" (keyup.enter)="searchBooks()">
+          </ion-searchbar>
+
+          <ion-button expand="block" [disabled]="!searchQuery.trim() || isSearching()" (click)="searchBooks()">
+
+            Vyhledat
+
+          </ion-button>
+
+          @if (isSearching()) {
+
+          <div class="loading">
+            <ion-spinner name="crescent"></ion-spinner>
+            <p>Vyhledávám knihy...</p>
+          </div>
+
+          }
+
+          @if (searchError()) {
+
+          <p class="search-error">
+            {{ searchError() }}
+          </p>
+
+          }
+
+          @if (searchResults().length > 0) {
+
+          <ion-list class="search-results">
+
+            @for (result of searchResults(); track result.key) {
+
+            <ion-item [button]="true" [detail]="true" (click)="selectBook(result)">
+
+              <ion-label>
+
+                <h2>{{ result.title }}</h2>
+
+                <p>
+                  {{ result.author_name?.join(', ')
+                  || 'Neznámý autor' }}
+                </p>
+
+              </ion-label>
+
+            </ion-item>
+
+            }
+
+          </ion-list>
+
+          }
+
+          @if (hasSearched() && searchResults().length === 0) {
+
+          <p>Nebyly nalezeny žádné knihy.</p>
+
+          }
+
+        </div>
+
+        <hr>
+
+        <h3>Informace o knize</h3>
+
+        <ion-input label="Název knihy" labelPlacement="stacked" [(ngModel)]="title">
         </ion-input>
 
-        <ion-input
-          label="Autor"
-          labelPlacement="stacked"
-          [(ngModel)]="author">
+        <ion-input label="Autor" labelPlacement="stacked" [(ngModel)]="author">
         </ion-input>
 
-        <ion-select
-          label="Žánr"
-          labelPlacement="stacked"
-          placeholder="Vyber žánr"
-          interface="alert"
+        <ion-select label="Žánr" labelPlacement="stacked" placeholder="Vyber žánr" interface="alert"
           [(ngModel)]="genre">
 
           @for (item of genres; track item) {
-            <ion-select-option [value]="item">
-              {{ item }}
-            </ion-select-option>
+          <ion-select-option [value]="item">
+            {{ item }}
+          </ion-select-option>
           }
 
         </ion-select>
 
-        <ion-button
-          expand="block"
-          [disabled]="!title.trim() || !author.trim()"
-          (click)="saveBook()">
+        <ion-button expand="block" [disabled]="!title.trim() || !author.trim()" (click)="saveBook()">
           Uložit
         </ion-button>
 
-        <ion-button
-          expand="block"
-          fill="outline"
-          (click)="closeModal()">
+        <ion-button expand="block" fill="outline" (click)="closeModal()">
           Zrušit
         </ion-button>
 

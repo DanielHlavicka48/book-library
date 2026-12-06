@@ -12,3 +12,37 @@ ion-select {
 ion-button {
   margin-top: 12px;
 }
+
+.api-search {
+  margin-bottom: 24px;
+}
+
+.api-search ion-searchbar {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.search-results {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 12px;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 20px 0;
+}
+
+.search-error {
+  color: var(--ion-color-danger);
+  text-align: center;
+  margin: 16px 0;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--ion-color-medium);
+  margin: 20px 0;
+}
