@@ -15,59 +15,82 @@
 
   @if (book; as selectedBook) {
 
-    <ion-card>
+  <ion-card>
+    <div class="cover-section">
 
-      <ion-card-header>
+      <app-stored-image class="detail-cover" [image]="selectedBook.cover">
+      </app-stored-image>
 
-        <ion-card-title>
-          {{ selectedBook.title }}
-        </ion-card-title>
+      <input #coverInput type="file" accept="image/*" hidden (change)="changeCover($event)">
 
-        <ion-card-subtitle>
-          {{ selectedBook.author }}
-        </ion-card-subtitle>
+      <ion-button fill="outline" (click)="coverInput.click()">
 
-      </ion-card-header>
+        Změnit obálku
 
-      <ion-card-content>
+      </ion-button>
 
-        <p>
-          Žánr: {{ selectedBook.genre || 'Neuvedeno' }}
-        </p>
+      @if (selectedBook.cover) {
 
-      </ion-card-content>
+      <ion-button fill="clear" color="danger" (click)="removeCover()">
 
-    </ion-card>
-    <div class="book-actions">
-    <ion-segment [(ngModel)]="selectedTab">
+        Odstranit obálku
 
-  <ion-segment-button value="characters">
-    <ion-label>Postavy</ion-label>
-  </ion-segment-button>
+      </ion-button>
 
-  <ion-segment-button value="maps">
-    <ion-label>Mapy</ion-label>
-  </ion-segment-button>
+      }
 
-  <ion-segment-button value="reading">
-    <ion-label>Čtení</ion-label>
-  </ion-segment-button>
+    </div>
 
-</ion-segment>
+    <ion-card-header>
 
-@switch (selectedTab) {
+      <ion-card-title>
+        {{ selectedBook.title }}
+      </ion-card-title>
 
-  @case ('characters') {
+      <ion-card-subtitle>
+        {{ selectedBook.author }}
+      </ion-card-subtitle>
 
-  <ion-list>
+    </ion-card-header>
 
-    @for (character of selectedBook.characters ?? [];
-          track character.id) {
+    <ion-card-content>
 
-      <ion-item
-        [button]="true"
-        [detail]="true"
-        (click)="openEditCharacterModal(character)">
+      <p>
+        Žánr: {{ selectedBook.genre || 'Neuvedeno' }}
+      </p>
+
+    </ion-card-content>
+
+  </ion-card>
+  <div class="book-actions">
+    <ion-segment
+  [(ngModel)]="selectedTab"
+  (ngModelChange)="changeTab()">
+
+      <ion-segment-button value="characters">
+        <ion-label>Postavy</ion-label>
+      </ion-segment-button>
+
+      <ion-segment-button value="maps">
+        <ion-label>Mapy</ion-label>
+      </ion-segment-button>
+
+      <ion-segment-button value="reading">
+        <ion-label>Čtení</ion-label>
+      </ion-segment-button>
+
+    </ion-segment>
+
+    @switch (selectedTab) {
+
+    @case ('characters') {
+
+    <ion-list>
+
+      @for (character of selectedBook.characters ?? [];
+      track character.id) {
+
+      <ion-item [button]="true" [detail]="true" (click)="openEditCharacterModal(character)">
 
         <ion-label>
 
@@ -75,264 +98,370 @@
 
           <p>
             {{ character.type === 'main'
-              ? 'Hlavní postava'
-              : 'Vedlejší postava' }}
+            ? 'Hlavní postava'
+            : 'Vedlejší postava' }}
           </p>
 
           @if (character.species) {
-            <p>{{ character.species }}</p>
+          <p>{{ character.species }}</p>
           }
 
         </ion-label>
 
       </ion-item>
 
-    } @empty {
+      } @empty {
 
       <p class="empty-message">
         Zatím nebyly přidány žádné postavy.
       </p>
 
+      }
+
+    </ion-list>
+
+    <ion-button slot="fixed" class="floating-button" (click)="openCharacterModal()">
+
+      + Přidat postavu
+
+    </ion-button>
+
     }
 
-  </ion-list>
+    @case ('maps') {
 
-  <ion-button
-    slot="fixed"
-    class="floating-button"
-    (click)="openCharacterModal()">
+    @for (map of selectedBook.maps ?? []; track map.id) {
 
-    + Přidat postavu
+    <ion-card>
 
-  </ion-button>
+      <app-stored-image class="map-image" [image]="map.image">
+      </app-stored-image>
+
+      <ion-card-header>
+
+        <ion-card-title>
+          {{ map.name }}
+        </ion-card-title>
+
+      </ion-card-header>
+
+      <ion-card-content>
+
+        <ion-button fill="outline" (click)="openEditMapModal(map)">
+
+          Upravit mapu
+
+        </ion-button>
+
+      </ion-card-content>
+
+    </ion-card>
+
+    } @empty {
+
+    <p class="empty-message">
+      Zatím nebyly přidány žádné mapy.
+    </p>
+
+    }
+
+    <ion-button slot="fixed" class="floating-button" (click)="openMapModal()">
+
+      + Přidat mapu
+
+    </ion-button>
+
+    }
+
+    @case ('reading') {
+
+  <div class="reading-form">
+
+    <ion-input
+      label="Začátek čtení"
+      labelPlacement="stacked"
+      type="date"
+      [(ngModel)]="readingForm.startDate"
+      (ngModelChange)="readingSaved.set(false)">
+    </ion-input>
+
+    <ion-input
+      label="Konec čtení"
+      labelPlacement="stacked"
+      type="date"
+      [(ngModel)]="readingForm.endDate"
+      (ngModelChange)="readingSaved.set(false)">
+    </ion-input>
+
+    <ion-input
+      label="Počet stran"
+      labelPlacement="stacked"
+      type="number"
+      [min]="1"
+      [(ngModel)]="readingForm.pages"
+      (ngModelChange)="readingSaved.set(false)">
+    </ion-input>
+
+    <ion-select
+      label="Osobní hodnocení"
+      labelPlacement="stacked"
+      placeholder="Vyber hodnocení"
+      [(ngModel)]="readingForm.rating"
+      (ngModelChange)="readingSaved.set(false)">
+
+      @for (rating of [1, 2, 3, 4, 5]; track rating) {
+
+        <ion-select-option [value]="rating">
+          {{ rating }} / 5
+        </ion-select-option>
+
+      }
+
+    </ion-select>
+
+    <ion-textarea
+      label="Dodatečné poznámky"
+      labelPlacement="stacked"
+      [rows]="5"
+      [autoGrow]="true"
+      [(ngModel)]="readingForm.notes"
+      (ngModelChange)="readingSaved.set(false)">
+    </ion-textarea>
+
+    <ion-button
+      expand="block"
+      (click)="saveReading()">
+
+      Uložit čtenářský deník
+
+    </ion-button>
+
+    @if (readingSaved()) {
+
+      <p class="success-message">
+        Čtenářský deník byl uložen.
+      </p>
+
+    }
+
+  </div>
 
 }
 
-  @case ('maps') {
-    <p>Zde budou mapy.</p>
-  }
+    }
 
-  @case ('reading') {
-    <p>Zde bude čtenářský deník.</p>
-  }
+    <ion-button class="action-button" (click)="openEditModal()">
 
-}
+      Upravit knihu
 
-  <ion-button
-    class="action-button"
-    (click)="openEditModal()">
+    </ion-button>
 
-    Upravit knihu
+    <ion-button class="action-button" color="danger" fill="outline" (click)="deleteBook()">
 
-  </ion-button>
+      Odstranit knihu
 
-  <ion-button
-    class="action-button"
-    color="danger"
-    fill="outline"
-    (click)="deleteBook()">
+    </ion-button>
 
-    Odstranit knihu
-
-  </ion-button>
-
-</div>
+  </div>
 
   } @else {
 
-    <p>Kniha nebyla nalezena.</p>
+  <p>Kniha nebyla nalezena.</p>
 
   }
-  <ion-modal
-  [isOpen]="isModalOpen"
-  (didDismiss)="closeModal()">
+  <ion-modal [isOpen]="isModalOpen" (didDismiss)="closeModal()">
 
-  <ng-template>
+    <ng-template>
 
-    <ion-header>
-      <ion-toolbar>
-        <ion-title>Upravit knihu</ion-title>
-      </ion-toolbar>
-    </ion-header>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Upravit knihu</ion-title>
+        </ion-toolbar>
+      </ion-header>
 
-    <ion-content class="ion-padding">
+      <ion-content class="ion-padding">
 
-      <ion-input
-        label="Název knihy"
-        labelPlacement="stacked"
-        [(ngModel)]="title">
-      </ion-input>
+        <ion-input label="Název knihy" labelPlacement="stacked" [(ngModel)]="title">
+        </ion-input>
 
-      <ion-input
-        label="Autor"
-        labelPlacement="stacked"
-        [(ngModel)]="author">
-      </ion-input>
+        <ion-input label="Autor" labelPlacement="stacked" [(ngModel)]="author">
+        </ion-input>
 
-      <ion-select
-        label="Žánr"
-        labelPlacement="stacked"
-        placeholder="Vyber žánr"
-        [(ngModel)]="genre">
+        <ion-select label="Žánr" labelPlacement="stacked" placeholder="Vyber žánr" [(ngModel)]="genre">
 
-        @for (item of genres; track item) {
+          @for (item of genres; track item) {
 
           <ion-select-option [value]="item">
             {{ item }}
           </ion-select-option>
 
-        }
+          }
 
-      </ion-select>
+        </ion-select>
 
-      <ion-button
-        expand="block"
-        [disabled]="!title.trim() || !author.trim()"
-        (click)="saveBook()">
+        <ion-button expand="block" [disabled]="!title.trim() || !author.trim()" (click)="saveBook()">
 
-        Uložit změny
+          Uložit změny
 
-      </ion-button>
+        </ion-button>
 
-      <ion-button
-        expand="block"
-        fill="outline"
-        (click)="closeModal()">
+        <ion-button expand="block" fill="outline" (click)="closeModal()">
 
-        Zrušit
+          Zrušit
 
-      </ion-button>
+        </ion-button>
 
-    </ion-content>
+      </ion-content>
 
-  </ng-template>
+    </ng-template>
 
-</ion-modal>
+  </ion-modal>
 
-<ion-modal
-  [isOpen]="isCharacterModalOpen"
-  (didDismiss)="closeCharacterModal()">
+  <ion-modal [isOpen]="isCharacterModalOpen" (didDismiss)="closeCharacterModal()">
 
-  <ng-template>
+    <ng-template>
 
-    <ion-header>
-      <ion-toolbar>
+      <ion-header>
+        <ion-toolbar>
 
-        <ion-title>
-          {{ editingCharacterId
+          <ion-title>
+            {{ editingCharacterId
             ? 'Detail postavy'
             : 'Přidat postavu' }}
-        </ion-title>
+          </ion-title>
 
-      </ion-toolbar>
-    </ion-header>
+        </ion-toolbar>
+      </ion-header>
 
-    <ion-content class="ion-padding">
+      <ion-content class="ion-padding">
 
-      <ion-input
-        label="Jméno postavy"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.name">
-      </ion-input>
+        <ion-input label="Jméno postavy" labelPlacement="stacked" [(ngModel)]="characterForm.name">
+        </ion-input>
 
-      <ion-select
-        label="Typ postavy"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.type">
+        <ion-select label="Typ postavy" labelPlacement="stacked" [(ngModel)]="characterForm.type">
 
-        <ion-select-option value="main">
-          Hlavní postava
-        </ion-select-option>
+          <ion-select-option value="main">
+            Hlavní postava
+          </ion-select-option>
 
-        <ion-select-option value="side">
-          Vedlejší postava
-        </ion-select-option>
+          <ion-select-option value="side">
+            Vedlejší postava
+          </ion-select-option>
 
-      </ion-select>
+        </ion-select>
 
-      <ion-input
-        label="Druh / rasa"
-        labelPlacement="stacked"
-        placeholder="Např. člověk, elf, drak"
-        [(ngModel)]="characterForm.species">
-      </ion-input>
+        <ion-input label="Druh / rasa" labelPlacement="stacked" placeholder="Např. člověk, elf, drak"
+          [(ngModel)]="characterForm.species">
+        </ion-input>
 
-      <ion-input
-        label="Pohlaví"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.gender">
-      </ion-input>
+        <ion-input label="Pohlaví" labelPlacement="stacked" [(ngModel)]="characterForm.gender">
+        </ion-input>
 
-      <ion-input
-        label="Věk"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.age">
-      </ion-input>
+        <ion-input label="Věk" labelPlacement="stacked" [(ngModel)]="characterForm.age">
+        </ion-input>
 
-      <ion-input
-        label="Výška"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.height">
-      </ion-input>
+        <ion-input label="Výška" labelPlacement="stacked" [(ngModel)]="characterForm.height">
+        </ion-input>
 
-      <ion-input
-        label="Barva očí"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.eyeColor">
-      </ion-input>
+        <ion-input label="Barva očí" labelPlacement="stacked" [(ngModel)]="characterForm.eyeColor">
+        </ion-input>
 
-      <ion-input
-        label="Barva vlasů / šupin / srsti"
-        labelPlacement="stacked"
-        [(ngModel)]="characterForm.hairColor">
-      </ion-input>
+        <ion-input label="Barva vlasů / šupin / srsti" labelPlacement="stacked" [(ngModel)]="characterForm.hairColor">
+        </ion-input>
 
-      <ion-textarea
-        label="Dodatečné informace"
-        labelPlacement="stacked"
-        [autoGrow]="true"
-        [rows]="4"
-        [(ngModel)]="characterForm.notes">
-      </ion-textarea>
+        <ion-textarea label="Dodatečné informace" labelPlacement="stacked" [autoGrow]="true" [rows]="4"
+          [(ngModel)]="characterForm.notes">
+        </ion-textarea>
 
-      <ion-button
-        expand="block"
-        [disabled]="!characterForm.name.trim()"
-        (click)="saveCharacter()">
+        <ion-button expand="block" [disabled]="!characterForm.name.trim()" (click)="saveCharacter()">
 
-        {{ editingCharacterId
+          {{ editingCharacterId
           ? 'Uložit změny'
           : 'Přidat postavu' }}
 
-      </ion-button>
+        </ion-button>
 
-      <ion-button
-        expand="block"
-        fill="outline"
-        (click)="closeCharacterModal()">
+        <ion-button expand="block" fill="outline" (click)="closeCharacterModal()">
 
-        Zrušit
+          Zrušit
 
-      </ion-button>
+        </ion-button>
 
-      @if (editingCharacterId) {
+        @if (editingCharacterId) {
 
-        <ion-button
-          expand="block"
-          fill="outline"
-          color="danger"
-          (click)="deleteCharacter()">
+        <ion-button expand="block" fill="outline" color="danger" (click)="deleteCharacter()">
 
           Odstranit postavu
 
         </ion-button>
 
-      }
+        }
 
-    </ion-content>
+      </ion-content>
 
-  </ng-template>
+    </ng-template>
 
-</ion-modal>
+  </ion-modal>
+  <ion-modal [isOpen]="isMapModalOpen()" (didDismiss)="closeMapModal()">
+
+    <ng-template>
+
+      <ion-header>
+        <ion-toolbar>
+
+          <ion-title>
+            {{ editingMapId
+            ? 'Upravit mapu'
+            : 'Přidat mapu' }}
+          </ion-title>
+
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding">
+
+        <ion-input label="Název mapy" labelPlacement="stacked" [(ngModel)]="mapName">
+        </ion-input>
+
+        @if (!editingMapId) {
+
+        <div class="file-picker">
+
+          <label>Obrázek mapy</label>
+
+          <input type="file" accept="image/*" (change)="selectMapImage($event)">
+
+        </div>
+
+        }
+
+        <ion-button expand="block" [disabled]="!mapName.trim() ||
+          (!editingMapId && !mapFile)" (click)="saveMap()">
+
+          Uložit
+
+        </ion-button>
+
+        <ion-button expand="block" fill="outline" (click)="closeMapModal()">
+
+          Zrušit
+
+        </ion-button>
+
+        @if (editingMapId) {
+
+        <ion-button expand="block" fill="outline" color="danger" (click)="deleteMap()">
+
+          Odstranit mapu
+
+        </ion-button>
+
+        }
+
+      </ion-content>
+
+    </ng-template>
+
+  </ion-modal>
 
 </ion-content>

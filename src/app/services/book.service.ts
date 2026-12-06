@@ -1,14 +1,18 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
 import { Book } from '../models/book';
 import { Preferences } from '@capacitor/preferences';
 import { Character } from '../models/character';
+import { StoredImage } from '../models/stored-image';
+import { BookMap } from '../models/book-map';
+import { Reading } from '../models/reading';
+import { ImageService } from './image.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class BookService {
 
-  
+  private imageService = inject(ImageService);
   private readonly STORAGE_KEY = 'books';
 
     private bookList = signal<Book[]>([]);
@@ -21,7 +25,8 @@ export class BookService {
   async addBook(
   title: string,
   author: string,
-  genre?: string
+  genre?: string,
+  cover?: StoredImage
   ): Promise<void> {
 
   await this.ready;
@@ -31,7 +36,9 @@ export class BookService {
   title: title,
   author: author,
   genre: genre,
-  characters: []
+  characters: [],
+   maps: [],
+   cover: cover
 };
 
   this.bookList.update(books => [...books, newBook]);
@@ -90,14 +97,23 @@ export class BookService {
 
   await this.ready;
 
+  const book = this.getBook(id);
+
   this.bookList.update(books =>
     books.filter(book => book.id !== id)
   );
 
   await this.saveBooks();
 
+  if (book?.cover) {
+    await this.imageService.deleteImage(book.cover);
   }
 
+  for (const map of book?.maps ?? []) {
+    await this.imageService.deleteImage(map.image);
+  }
+
+}
   async addCharacter(
   bookId: string,
   character: Omit<Character, 'id'>
@@ -173,5 +189,135 @@ async deleteCharacter(
   );
 
   await this.saveBooks();
+}
+
+private async patchBook(
+  bookId: string,
+  changes: Partial<Book>
+): Promise<void> {
+
+  await this.ready;
+
+  this.bookList.update(books =>
+    books.map(book =>
+      book.id === bookId
+        ? { ...book, ...changes }
+        : book
+    )
+  );
+
+  await this.saveBooks();
+
+}
+
+async setCover(
+  bookId: string,
+  cover?: StoredImage
+): Promise<void> {
+
+  await this.ready;
+
+  const oldCover = this.getBook(bookId)?.cover;
+
+  await this.patchBook(bookId, {
+    cover: cover
+  });
+
+  if (oldCover && oldCover.path !== cover?.path) {
+    await this.imageService.deleteImage(oldCover);
+  }
+
+}
+
+async addMap(
+  bookId: string,
+  name: string,
+  image: StoredImage
+): Promise<void> {
+
+  await this.ready;
+
+  const book = this.getBook(bookId);
+
+  if (!book) {
+    return;
+  }
+
+  const newMap: BookMap = {
+    id: crypto.randomUUID(),
+    name: name,
+    image: image
+  };
+
+  await this.patchBook(bookId, {
+    maps: [...(book.maps ?? []), newMap]
+  });
+
+}
+
+async renameMap(
+  bookId: string,
+  mapId: string,
+  name: string
+): Promise<void> {
+
+  await this.ready;
+
+  const book = this.getBook(bookId);
+
+  if (!book) {
+    return;
+  }
+
+  await this.patchBook(bookId, {
+
+    maps: (book.maps ?? []).map(map =>
+      map.id === mapId
+        ? { ...map, name }
+        : map
+    )
+
+  });
+
+}
+
+async deleteMap(
+  bookId: string,
+  mapId: string
+): Promise<void> {
+
+  await this.ready;
+
+  const book = this.getBook(bookId);
+
+  const selectedMap = book?.maps?.find(
+    map => map.id === mapId
+  );
+
+  if (!book || !selectedMap) {
+    return;
+  }
+
+  await this.patchBook(bookId, {
+
+    maps: (book.maps ?? []).filter(
+      map => map.id !== mapId
+    )
+
+  });
+
+  await this.imageService.deleteImage(selectedMap.image);
+
+}
+
+async updateReading(
+  bookId: string,
+  reading: Reading
+): Promise<void> {
+
+  await this.patchBook(bookId, {
+    reading: { ...reading }
+  });
+
 }
 }

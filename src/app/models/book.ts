@@ -1,4 +1,7 @@
 import { Character } from './character';
+import { StoredImage } from './stored-image';
+import { BookMap } from './book-map';
+import { Reading } from './reading';
 
 export interface Book {
   id: string;
@@ -7,4 +10,7 @@ export interface Book {
   genre?: string;
 
   characters?: Character[];
+  cover?: StoredImage;
+  maps?: BookMap[];
+  reading?: Reading;
 }

@@ -1,7 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Character } from '../../models/character';
+import { ImageService } from '../../services/image.service';
+import { StoredImageComponent } from '../../components/stored-image/stored-image.component';
+import { BookMap } from '../../models/book-map';
+import { Reading } from '../../models/reading';
 
 import {
   IonHeader,
@@ -60,30 +64,44 @@ import { GENRES } from '../../constants/genres'
     IonLabel,
     IonList,
     IonItem,
-    IonTextarea
+    IonTextarea,
+    StoredImageComponent
   ]
 })
 export class BookPage {
-  
- private router = inject(Router);
 
- private alertController = inject(AlertController);
+  private router = inject(Router);
 
- selectedTab = 'characters';
- isCharacterModalOpen = false;
+  private alertController = inject(AlertController);
+  private imageService = inject(ImageService);
 
- editingCharacterId: string | null = null;
+  selectedTab = 'characters';
+  isCharacterModalOpen = false;
 
- characterForm: Omit<Character, 'id'> =
-  this.createEmptyCharacter();
+  editingCharacterId: string | null = null;
 
- genres = GENRES;
+  characterForm: Omit<Character, 'id'> =
+    this.createEmptyCharacter();
 
- isModalOpen = false;
+  genres = GENRES;
 
- title = '';
- author = '';
- genre = '';
+  isModalOpen = false;
+
+  title = '';
+  author = '';
+  genre = '';
+
+  isMapModalOpen = signal(false);
+
+  editingMapId: string | null = null;
+
+  mapName = '';
+
+  mapFile: File | null = null;
+
+  readingForm: Reading = {};
+
+  readingSaved = signal(false);
 
   private route = inject(ActivatedRoute);
 
@@ -102,46 +120,394 @@ export class BookPage {
 
   openEditModal(): void {
 
-  const selectedBook = this.book;
+    const selectedBook = this.book;
 
-  if (!selectedBook) {
-    return;
+    if (!selectedBook) {
+      return;
+    }
+
+    this.title = selectedBook.title;
+    this.author = selectedBook.author;
+    this.genre = selectedBook.genre || '';
+
+    this.isModalOpen = true;
+
   }
 
-  this.title = selectedBook.title;
-  this.author = selectedBook.author;
-  this.genre = selectedBook.genre || '';
+  closeModal(): void {
+    this.isModalOpen = false;
+  }
 
-  this.isModalOpen = true;
+  async saveBook(): Promise<void> {
 
-}
+    const selectedBook = this.book;
 
-closeModal(): void {
-  this.isModalOpen = false;
-}
-
-async saveBook(): Promise<void> {
-
-  const selectedBook = this.book;
-
-  if (!selectedBook ||
+    if (!selectedBook ||
       !this.title.trim() ||
       !this.author.trim()) {
-    return;
+      return;
+    }
+
+    await this.bookService.updateBook(
+      selectedBook.id,
+      this.title.trim(),
+      this.author.trim(),
+      this.genre
+    );
+
+    this.closeModal();
+
   }
 
-  await this.bookService.updateBook(
-    selectedBook.id,
-    this.title.trim(),
-    this.author.trim(),
-    this.genre
-  );
+  async deleteBook(): Promise<void> {
 
-  this.closeModal();
+    const selectedBook = this.book;
+
+    if (!selectedBook) {
+      return;
+    }
+
+    const alert = await this.alertController.create({
+
+      header: 'Odstranit knihu?',
+
+      message: `Opravdu chceš odstranit knihu ${selectedBook.title}?`,
+
+      buttons: [
+        {
+          text: 'Zrušit',
+          role: 'cancel'
+        },
+        {
+          text: 'Odstranit',
+          role: 'destructive',
+
+          handler: async () => {
+
+            await this.bookService.deleteBook(
+              selectedBook.id
+            );
+
+            await this.router.navigate(['/home']);
+
+          }
+        }
+      ]
+
+    });
+
+    await alert.present();
+
+  }
+
+  private createEmptyCharacter(): Omit<Character, 'id'> {
+
+    return {
+      name: '',
+      type: 'main',
+      species: '',
+      gender: '',
+      age: '',
+      height: '',
+      eyeColor: '',
+      hairColor: '',
+      notes: ''
+    };
+
+  }
+
+  async saveCharacter(): Promise<void> {
+
+    const selectedBook = this.book;
+
+    if (!selectedBook || !this.characterForm.name.trim()) {
+      return;
+    }
+
+    const characterData = {
+      ...this.characterForm,
+      name: this.characterForm.name.trim()
+    };
+
+    if (this.editingCharacterId) {
+
+      await this.bookService.updateCharacter(
+        selectedBook.id,
+        {
+          ...characterData,
+          id: this.editingCharacterId
+        }
+      );
+
+    } else {
+
+      await this.bookService.addCharacter(
+        selectedBook.id,
+        characterData
+      );
+
+    }
+
+    this.closeCharacterModal();
+
+  }
+
+  openCharacterModal(): void {
+
+    this.editingCharacterId = null;
+
+    this.characterForm = this.createEmptyCharacter();
+
+    this.isCharacterModalOpen = true;
+
+  }
+
+  openEditCharacterModal(character: Character): void {
+
+    this.editingCharacterId = character.id;
+
+    this.characterForm = { ...character };
+
+    this.isCharacterModalOpen = true;
+
+  }
+
+  closeCharacterModal(): void {
+    this.isCharacterModalOpen = false;
+  }
+
+  async deleteCharacter(): Promise<void> {
+
+    const selectedBook = this.book;
+    const characterId = this.editingCharacterId;
+
+    if (!selectedBook || !characterId) {
+      return;
+    }
+
+    const alert = await this.alertController.create({
+
+      header: 'Odstranit postavu?',
+
+      message: `Opravdu chceš odstranit postavu ${this.characterForm.name}?`,
+
+      buttons: [
+        {
+          text: 'Zrušit',
+          role: 'cancel'
+        },
+        {
+          text: 'Odstranit',
+          role: 'destructive',
+
+          handler: async () => {
+
+            await this.bookService.deleteCharacter(
+              selectedBook.id,
+              characterId
+            );
+
+            this.closeCharacterModal();
+
+          }
+        }
+      ]
+
+    });
+
+    await alert.present();
+
+  }
+
+  async changeCover(event: Event): Promise<void> {
+
+    const selectedBook = this.book;
+
+    const input = event.target as HTMLInputElement;
+
+    const file = input.files?.[0];
+
+    if (!selectedBook || !file) {
+      return;
+    }
+
+    try {
+
+      const image = await this.imageService.saveImage(file);
+
+      await this.bookService.setCover(
+        selectedBook.id,
+        image
+      );
+
+    } catch (error) {
+
+      console.error(error);
+      alert('Obálku se nepodařilo uložit.');
+
+    } finally {
+
+      input.value = '';
+
+    }
+
+  }
+
+  async removeCover(): Promise<void> {
+
+    const selectedBook = this.book;
+
+    if (selectedBook) {
+
+      await this.bookService.setCover(selectedBook.id);
+
+    }
+
+  }
+
+  openMapModal(): void {
+
+    this.editingMapId = null;
+    this.mapName = '';
+    this.mapFile = null;
+
+    this.isMapModalOpen.set(true);
+
+  }
+
+  openEditMapModal(map: BookMap): void {
+
+    this.editingMapId = map.id;
+    this.mapName = map.name;
+    this.mapFile = null;
+
+    this.isMapModalOpen.set(true);
+
+  }
+
+  closeMapModal(): void {
+
+    this.isMapModalOpen.set(false);
+
+  }
+
+  selectMapImage(event: Event): void {
+
+    const input = event.target as HTMLInputElement;
+
+    this.mapFile = input.files?.[0] ?? null;
+
+  }
+
+  async saveMap(): Promise<void> {
+
+    const selectedBook = this.book;
+
+    if (!selectedBook || !this.mapName.trim()) {
+      return;
+    }
+
+    try {
+
+      if (this.editingMapId) {
+
+        await this.bookService.renameMap(
+          selectedBook.id,
+          this.editingMapId,
+          this.mapName.trim()
+        );
+
+      } else {
+
+        if (!this.mapFile) {
+          return;
+        }
+
+        const image = await this.imageService.saveImage(
+          this.mapFile
+        );
+
+        await this.bookService.addMap(
+          selectedBook.id,
+          this.mapName.trim(),
+          image
+        );
+
+      }
+
+      this.closeMapModal();
+
+    } catch (error) {
+
+      console.error(error);
+      alert('Mapu se nepodařilo uložit.');
+
+    }
+
+  }
+
+  async deleteMap(): Promise<void> {
+
+    const selectedBook = this.book;
+    const mapId = this.editingMapId;
+
+    if (!selectedBook || !mapId) {
+      return;
+    }
+
+    const alert = await this.alertController.create({
+
+      header: 'Odstranit mapu?',
+
+      message: 'Opravdu chceš odstranit tuto mapu?',
+
+      buttons: [
+        {
+          text: 'Zrušit',
+          role: 'cancel'
+        },
+        {
+          text: 'Odstranit',
+          role: 'destructive',
+
+          handler: async () => {
+
+            await this.bookService.deleteMap(
+              selectedBook.id,
+              mapId
+            );
+
+            this.closeMapModal();
+
+          }
+        }
+      ]
+
+    });
+
+    await alert.present();
+
+  }
+
+  loadReading(): void {
+
+  this.readingForm = {
+    ...this.book?.reading
+  };
+
+  this.readingSaved.set(false);
 
 }
 
-async deleteBook(): Promise<void> {
+changeTab(): void {
+
+  if (this.selectedTab === 'reading') {
+    this.loadReading();
+  }
+
+}
+
+async saveReading(): Promise<void> {
 
   const selectedBook = this.book;
 
@@ -149,155 +515,37 @@ async deleteBook(): Promise<void> {
     return;
   }
 
-  const alert = await this.alertController.create({
+  const reading = this.readingForm;
 
-    header: 'Odstranit knihu?',
+  if (
+    reading.startDate &&
+    reading.endDate &&
+    reading.endDate < reading.startDate
+  ) {
 
-    message: `Opravdu chceš odstranit knihu ${selectedBook.title}?`,
+    alert('Konec čtení nesmí být před začátkem.');
 
-    buttons: [
-      {
-        text: 'Zrušit',
-        role: 'cancel'
-      },
-      {
-        text: 'Odstranit',
-        role: 'destructive',
-
-        handler: async () => {
-
-          await this.bookService.deleteBook(
-            selectedBook.id
-          );
-
-          await this.router.navigate(['/home']);
-
-        }
-      }
-    ]
-
-  });
-
-  await alert.present();
-
-}
-
-private createEmptyCharacter(): Omit<Character, 'id'> {
-
-  return {
-    name: '',
-    type: 'main',
-    species: '',
-    gender: '',
-    age: '',
-    height: '',
-    eyeColor: '',
-    hairColor: '',
-    notes: ''
-  };
-
-}
-
-async saveCharacter(): Promise<void> {
-
-  const selectedBook = this.book;
-
-  if (!selectedBook || !this.characterForm.name.trim()) {
     return;
-  }
-
-  const characterData = {
-    ...this.characterForm,
-    name: this.characterForm.name.trim()
-  };
-
-  if (this.editingCharacterId) {
-
-    await this.bookService.updateCharacter(
-      selectedBook.id,
-      {
-        ...characterData,
-        id: this.editingCharacterId
-      }
-    );
-
-  } else {
-
-    await this.bookService.addCharacter(
-      selectedBook.id,
-      characterData
-    );
 
   }
 
-  this.closeCharacterModal();
+  if (
+    reading.pages != null &&
+    (!Number.isInteger(reading.pages) || reading.pages <= 0)
+  ) {
 
-}
+    alert('Počet stran musí být kladné celé číslo.');
 
-openCharacterModal(): void {
-
-  this.editingCharacterId = null;
-
-  this.characterForm = this.createEmptyCharacter();
-
-  this.isCharacterModalOpen = true;
-
-}
-
-openEditCharacterModal(character: Character): void {
-
-  this.editingCharacterId = character.id;
-
-  this.characterForm = { ...character };
-
-  this.isCharacterModalOpen = true;
-
-}
-
-closeCharacterModal(): void {
-  this.isCharacterModalOpen = false;
-}
-
-async deleteCharacter(): Promise<void> {
-
-  const selectedBook = this.book;
-  const characterId = this.editingCharacterId;
-
-  if (!selectedBook || !characterId) {
     return;
+
   }
 
-  const alert = await this.alertController.create({
+  await this.bookService.updateReading(
+    selectedBook.id,
+    reading
+  );
 
-    header: 'Odstranit postavu?',
-
-    message: `Opravdu chceš odstranit postavu ${this.characterForm.name}?`,
-
-    buttons: [
-      {
-        text: 'Zrušit',
-        role: 'cancel'
-      },
-      {
-        text: 'Odstranit',
-        role: 'destructive',
-
-        handler: async () => {
-
-          await this.bookService.deleteCharacter(
-            selectedBook.id,
-            characterId
-          );
-
-          this.closeCharacterModal();
-
-        }
-      }
-    ]
-
-  });
-
-  await alert.present();
+  this.readingSaved.set(true);
 
 }
 }

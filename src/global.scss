@@ -65,3 +65,13 @@
     100px + var(--ion-safe-area-bottom, 0px)
   );
 }
+.file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.file-picker input {
+  max-width: 100%;
+}

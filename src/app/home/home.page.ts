@@ -4,6 +4,9 @@ import { RouterLink } from '@angular/router';
 import { GENRES } from '../constants/genres';
 import { OpenLibraryService } from '../services/open-library.service';
 import { OpenLibraryBook } from '../models/open-library';
+import { ImageService } from '../services/image.service';
+import { StoredImageComponent } from '../components/stored-image/stored-image.component';
+import { StoredImage } from '../models/stored-image';
 
 import {
   IonHeader,
@@ -45,13 +48,15 @@ import { BookService } from '../services/book.service';
     IonSelect,
     IonSelectOption,
     IonSpinner,
-    IonSearchbar
+    IonSearchbar,
+    StoredImageComponent
   ]
 })
 export class HomePage {
 
   private bookService = inject(BookService);
   private openLibraryService = inject(OpenLibraryService);
+  private imageService = inject(ImageService);
 
   books = this.bookService.books;
 
@@ -66,9 +71,11 @@ export class HomePage {
   
   searchQuery = '';
   searchResults = signal<OpenLibraryBook[]>([]);
-isSearching = signal(false);
-searchError = signal('');
-hasSearched = signal(false);
+  isSearching = signal(false);
+  searchError = signal('');
+  hasSearched = signal(false);
+
+  coverFile: File | null = null;
 
   openModal(): void {
     this.title = '';
@@ -79,6 +86,7 @@ hasSearched = signal(false);
   this.searchResults.set([]);
   this.searchError.set('');
   this.hasSearched.set(false);
+  this.coverFile = null;
 
     this.isModalOpen = true;
   }
@@ -93,15 +101,35 @@ hasSearched = signal(false);
     return;
   }
 
-  await this.bookService.addBook(
-    this.title.trim(),
-    this.author.trim(),
-    this.genre
-  );
+  let cover: StoredImage | undefined;
 
-  this.closeModal();
+  try {
 
- }
+    if (this.coverFile) {
+
+      cover = await this.imageService.saveImage(
+        this.coverFile
+      );
+
+    }
+
+    await this.bookService.addBook(
+      this.title.trim(),
+      this.author.trim(),
+      this.genre,
+      cover
+    );
+
+    this.closeModal();
+
+  } catch (error) {
+
+    console.error(error);
+    alert('Knihu se nepodařilo uložit.');
+
+  }
+
+}
 
 async searchBooks(): Promise<void> {
 
@@ -147,6 +175,14 @@ selectBook(result: OpenLibraryBook): void {
   this.searchResults.set([]);
   this.searchQuery = '';
   this.hasSearched.set(false);
+
+}
+
+selectCover(event: Event): void {
+
+  const input = event.target as HTMLInputElement;
+
+  this.coverFile = input.files?.[0] ?? null;
 
 }
 }

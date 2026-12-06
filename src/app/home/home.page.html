@@ -14,7 +14,8 @@
     @for (book of books(); track book.id) {
 
     <ion-item [routerLink]="['/book', book.id]" detail="true">
-
+      <app-stored-image slot="start" class="book-cover" [image]="book.cover">
+      </app-stored-image>
       <ion-label>
         <h2>{{ book.title }}</h2>
         <p>{{ book.author }}</p>
@@ -130,6 +131,13 @@
           }
 
         </ion-select>
+        <div class="file-picker">
+
+          <label>Obálka knihy (nepovinné)</label>
+
+          <input type="file" accept="image/*" (change)="selectCover($event)">
+
+        </div>
 
         <ion-button expand="block" [disabled]="!title.trim() || !author.trim()" (click)="saveBook()">
           Uložit
