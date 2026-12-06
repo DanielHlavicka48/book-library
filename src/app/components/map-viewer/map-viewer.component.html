@@ -1,0 +1,56 @@
+<div
+  class="viewer-viewport"
+  (wheel)="onWheel($event)">
+
+  @if (src()) {
+
+    <img
+      [src]="src()"
+      alt="Mapa knihy"
+      draggable="false"
+      (load)="initializeZoom($event)">
+
+  } @else if (loadError()) {
+
+    <p>Mapu se nepodařilo načíst.</p>
+
+  } @else {
+
+    <p>Načítání mapy...</p>
+
+  }
+
+</div>
+
+<div class="viewer-controls">
+
+  <ion-button
+    aria-label="Oddálit"
+    (click)="zoomOut()">
+
+    <ion-icon name="remove-outline">
+    </ion-icon>
+
+  </ion-button>
+
+  <ion-button
+    aria-label="Obnovit přiblížení"
+    (click)="resetZoom()">
+
+    <ion-icon name="refresh-outline">
+    </ion-icon>
+
+  </ion-button>
+
+  <ion-button
+    aria-label="Přiblížit"
+    (click)="zoomIn()">
+
+    <ion-icon name="add-outline">
+    </ion-icon>
+
+  </ion-button>
+
+</div>
+
+

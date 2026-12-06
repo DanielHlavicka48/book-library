@@ -6,6 +6,19 @@ import { ImageService } from '../../services/image.service';
 import { StoredImageComponent } from '../../components/stored-image/stored-image.component';
 import { BookMap } from '../../models/book-map';
 import { Reading } from '../../models/reading';
+import { addIcons } from 'ionicons';
+import { MapViewerComponent } from '../../components/map-viewer/map-viewer.component';
+import {
+  createOutline,
+  trashOutline,
+  personOutline,
+  closeOutline,
+  addOutline,
+  removeOutline,
+  refreshOutline,
+  star,
+  starOutline
+} from 'ionicons/icons';
 
 import {
   IonHeader,
@@ -30,7 +43,8 @@ import {
   IonLabel,
   IonList,
   IonItem,
-  IonTextarea
+  IonTextarea,
+  IonIcon
 } from '@ionic/angular';
 
 import { BookService } from '../../services/book.service';
@@ -65,10 +79,27 @@ import { GENRES } from '../../constants/genres'
     IonList,
     IonItem,
     IonTextarea,
-    StoredImageComponent
+    StoredImageComponent,
+    IonIcon,
+    MapViewerComponent
   ]
 })
 export class BookPage {
+  constructor() {
+
+  addIcons({
+    createOutline,
+    trashOutline,
+    personOutline,
+    closeOutline,
+    addOutline,
+    removeOutline,
+    refreshOutline,
+    star,
+    starOutline
+  });
+
+}
 
   private router = inject(Router);
 
@@ -98,6 +129,8 @@ export class BookPage {
   mapName = '';
 
   mapFile: File | null = null;
+
+  viewingMap = signal<BookMap | null>(null);
 
   readingForm: Reading = {};
 
@@ -546,6 +579,29 @@ async saveReading(): Promise<void> {
   );
 
   this.readingSaved.set(true);
+
+}
+
+openMapViewer(map: BookMap): void {
+
+  this.viewingMap.set(map);
+
+}
+
+closeMapViewer(): void {
+
+  this.viewingMap.set(null);
+
+}
+
+setRating(rating: number): void {
+
+  this.readingForm.rating =
+    this.readingForm.rating === rating
+      ? undefined
+      : rating;
+
+  this.readingSaved.set(false);
 
 }
 }
